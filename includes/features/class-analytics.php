@@ -137,18 +137,22 @@ class Analytics {
 	 * @since    1.0.0
 	 */
 	public function __construct( $site, $start, $end, $reload ) {
+		global $wpdb;
 		if ( Role::LOCAL_ADMIN === Role::admin_type() ) {
 			$site = get_current_blog_id();
 		}
+		if ( 'all' !== $site ) {
+			$site = (int) $site;
+		}
 		$this->site = $site;
 		if ( 'all' !== $site ) {
-			$this->filter[]   = "site='" . $site . "'";
-			$this->previous[] = "site='" . $site . "'";
+			$this->filter[]   = $wpdb->prepare( 'site = %d', $site );
+			$this->previous[] = $wpdb->prepare( 'site = %d', $site );
 		}
 		if ( $start === $end ) {
-			$this->filter[] = "timestamp='" . $start . "'";
+			$this->filter[] = $wpdb->prepare( 'timestamp = %s', $start );
 		} else {
-			$this->filter[] = "timestamp>='" . $start . "' and timestamp<='" . $end . "'";
+			$this->filter[] = $wpdb->prepare( 'timestamp >= %s AND timestamp <= %s', $start, $end );
 		}
 		$this->start          = $start;
 		$this->end            = $end;

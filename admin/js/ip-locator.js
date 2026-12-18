@@ -42,7 +42,7 @@ jQuery(document).ready( function($) {
 				id           = $( this ).attr( "id" ),
 				name         = $( this ).attr( "name" );
 			var template = '<div class="' + classes + '">';
-			template    += '<span class="iplocator-select-trigger">' + $( this ).attr( "placeholder" ) + '&nbsp;<img style="width:18px;vertical-align:top;" src="' + chevron + '" /></span>';
+			template    += '<span class="iplocator-select-trigger">' + $( this ).attr( "placeholder" ) + '&nbsp;<img style="width:18px;vertical-align:baseline;" src="' + chevron + '" /></span>';
 			template    += '<div class="iplocator-options">';
 			$( this ).find( "option" ).each(
 				function() {
