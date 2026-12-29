@@ -241,15 +241,9 @@ class Schema {
 			}
 		}
 		global $wpdb;
-		switch ( $version ) {
-			case 'v4':
-				$table = $wpdb->base_prefix . self::$ipv4;
-				break;
-			case 'v6':
-				$table = $wpdb->base_prefix . self::$ipv6;
-				break;
-			default:
-				return 0;
+		$table = $this->range_table_name( $version );
+		if ( null === $table ) {
+			return 0;
 		}
 		$result = 0;
 		$sql    = 'SELECT COUNT(*) as CNT FROM `' . $table . '`;';
@@ -262,6 +256,43 @@ class Schema {
 		}
 		Cache::set_global( $cache_id, $result, 'statistics' );
 		return $result;
+	}
+
+	/**
+	 * Estimate the range count using table metadata for metrics collection.
+	 *
+	 * @param string $version The IP version. Must be 'v4' or 'v6'.
+	 * @return int The estimated count.
+	 */
+	public function estimate_ranges( $version ) {
+		global $wpdb;
+		$table = $this->range_table_name( $version );
+		if ( null === $table ) {
+			return 0;
+		}
+		$sql = $wpdb->prepare(
+			'SELECT TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s',
+			$table
+		);
+		// phpcs:ignore
+		return (int) $wpdb->get_var( $sql );
+	}
+
+	/**
+	 * Get the network-wide ranges table name for an IP version.
+	 *
+	 * @param string $version The IP version. Must be 'v4' or 'v6'.
+	 * @return string|null The table name, if the version is supported.
+	 */
+	private function range_table_name( $version ) {
+		global $wpdb;
+		switch ( $version ) {
+			case 'v4':
+				return $wpdb->base_prefix . self::$ipv4;
+			case 'v6':
+				return $wpdb->base_prefix . self::$ipv6;
+		}
+		return null;
 	}
 
 	/**
@@ -440,24 +471,12 @@ class Schema {
 	 */
 	public function init_data() {
 		global $wpdb;
-		$needed_v4 = true;
-		$sql       = 'SELECT COUNT(*) as CNT FROM `' . $wpdb->base_prefix . self::$ipv4 . '`;';
+		$sql = 'SELECT 1 FROM `' . $wpdb->base_prefix . self::$ipv4 . '` LIMIT 1;';
 		// phpcs:ignore
-		$cnt = $wpdb->get_results( $sql, ARRAY_A );
-		if ( count( $cnt ) > 0 ) {
-			if ( array_key_exists( 'CNT', $cnt[0] ) ) {
-				$needed_v4 = ( 0 === (int) $cnt[0]['CNT'] );
-			}
-		}
-		$needed_v6 = true;
-		$sql       = 'SELECT COUNT(*) as CNT FROM `' . $wpdb->base_prefix . self::$ipv6 . '`;';
+		$needed_v4 = null === $wpdb->get_var( $sql );
+		$sql       = 'SELECT 1 FROM `' . $wpdb->base_prefix . self::$ipv6 . '` LIMIT 1;';
 		// phpcs:ignore
-		$cnt = $wpdb->get_results( $sql, ARRAY_A );
-		if ( count( $cnt ) > 0 ) {
-			if ( array_key_exists( 'CNT', $cnt[0] ) ) {
-				$needed_v6 = ( 0 === (int) $cnt[0]['CNT'] );
-			}
-		}
+		$needed_v6 = null === $wpdb->get_var( $sql );
 		if ( $needed_v4 ) {
 			/* translators: %s can be "IPv4" or "IPv6" */
 			Infolog::add( sprintf( esc_html__( '%s data need to be initialized. Initialization will start in some minutes; note it could take many time to complete…', 'ip-locator' ), 'IPv4' ) );
