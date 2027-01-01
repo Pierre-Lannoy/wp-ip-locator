@@ -378,6 +378,19 @@ class L10n {
 				if ( $locale ) {
 					return \Locale::getPrimaryLanguage( $locale );
 				}
+			} else {
+				// ICU 74.1+ has no likelySubtags anymore: use the most spoken language, official ones first.
+				$langs     = [];
+				$territory = \ResourceBundle::create( 'supplementalData', 'ICUDATA', false )?->get( 'territoryInfo' )?->get( $country );
+				foreach ( $territory ?? [] as $code => $lang ) {
+					if ( $lang instanceof \ResourceBundle && 'und' !== $code ) {
+						$langs[ $code ] = [ in_array( $lang->get( 'officialStatus' ), [ 'official', 'de_facto_official' ], true ), $lang->get( 'populationShareF' ) ];
+					}
+				}
+				if ( 0 < count( $langs ) ) {
+					arsort( $langs );
+					return \Locale::getPrimaryLanguage( array_key_first( $langs ) );
+				}
 			}
 		}
 		// Fallback
